@@ -30,7 +30,25 @@ _Avoid_: Goal, folder, sub-project
 The steps inside a single task. Steps are not tasks of their own.
 _Avoid_: Subtasks, headings
 
+### Dates
+
+**Planned day**:
+The day you mean to do a task. A task has at most one.
+_Avoid_: Start date, scheduled date, do date
+
+**Deadline**:
+The day by which a task must be done, separate from its planned day.
+_Avoid_: Due date, due
+
 ### Working with Roji
+
+**Capture**:
+Getting a thought into Roji as a task, from anywhere, without deciding anything about it first.
+_Avoid_: Add, create, inbox
+
+**Filing**:
+Roji putting a task into an area or project by itself. Filing is quiet and can be undone; when Roji is unsure, it doesn't file.
+_Avoid_: Sorting, categorising, triage
 
 **Proposal**:
 A change Roji suggests that takes effect only when the user accepts it, such as a new area or project. A dismissed proposal does not return in the same form.
