@@ -89,3 +89,9 @@ _Avoid_: Timer, Pomodoro, sprint, time entry
 **Footprints**:
 The record of what the user worked on and finished, and when: past focus sessions and finished tasks, laid out like a calendar that only looks back.
 _Avoid_: Time log, timesheet, logbook, done list, history, trail
+
+### Outside Roji
+
+**Agent**:
+An outside program acting for the user through Roji, such as one that prepares a task or hands in tasks it found elsewhere. What an agent changes shows where it came from and can be undone.
+_Avoid_: Bot, integration, assistant
