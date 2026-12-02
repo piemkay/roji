@@ -79,3 +79,13 @@ _Avoid_: Backlog, someday, archive, stale, moss, undergrowth
 **Dropped**:
 A task the user has decided not to do. Only the user drops a task, and it can always be brought back.
 _Avoid_: Deleted, archived, cancelled
+
+### Working on a task
+
+**Focus session**:
+One unbroken stretch of the user working on one task in the focus view, from starting it to pausing or leaving. Only one runs at a time.
+_Avoid_: Timer, Pomodoro, sprint, time entry
+
+**Footprints**:
+The record of what the user worked on and finished, and when: past focus sessions and finished tasks, laid out like a calendar that only looks back.
+_Avoid_: Time log, timesheet, logbook, done list, history, trail
