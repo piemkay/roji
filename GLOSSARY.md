@@ -1,6 +1,6 @@
 # Roji
 
-A calm personal task manager built for an ADHD brain: capture from anywhere, automatic sorting, a short suggested list for today, and no backlog that keeps growing.
+A calm personal task manager built for an ADHD brain: capture from anywhere, automatic sorting, a short suggested list for today, and a backlog nobody has to tend.
 
 ## Language
 
@@ -67,3 +67,15 @@ _Avoid_: Estimate, duration, size, points
 **Started**:
 A task with any sign of work on it, such as a focus session or a ticked checklist step. Roji favours finishing started tasks over beginning new ones.
 _Avoid_: In progress, active, doing
+
+**Not today**:
+Taking a task off the current Today only. The next Today may bring it back.
+_Avoid_: Snooze, defer, postpone, skip
+
+**Shade**:
+How far a task has drifted off the path. A task drifts into the shade while nothing happens to it, and comes back out when there is work on it or something related happens. Today draws from the tasks least in the shade. Shade is never shown, and a task in deep shade is still there.
+_Avoid_: Backlog, someday, archive, stale, moss, undergrowth
+
+**Dropped**:
+A task the user has decided not to do. Only the user drops a task, and it can always be brought back.
+_Avoid_: Deleted, archived, cancelled
