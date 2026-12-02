@@ -32,9 +32,9 @@ _Avoid_: Subtasks, headings
 
 ### Dates
 
-**Planned day**:
-The day you mean to do a task. A task has at most one.
-_Avoid_: Start date, scheduled date, do date
+**Fixed day**:
+The one day a task belongs to because of the world outside, such as an appointment or a birthday call. On that day it is always in Today; before it, never. A task has at most one.
+_Avoid_: Planned day, start date, scheduled date, do date
 
 **Deadline**:
 The day by which a task must be done, separate from its planned day.
@@ -53,3 +53,17 @@ _Avoid_: Sorting, categorising, triage
 **Proposal**:
 A change Roji suggests that takes effect only when the user accepts it, such as a new area or project. A dismissed proposal does not return in the same form.
 _Avoid_: Suggestion, recommendation, prompt
+
+### The day
+
+**Today**:
+The ordered list of what to work on today, which Roji builds each morning. It stands without approval, and the user changes it by reordering or setting tasks aside.
+_Avoid_: Daily plan, agenda, Now list
+
+**Effort**:
+Roji's rough guess at how much of the user's own hands-on time a task needs, leaving out anything an agent could prepare. It is a **pebble**, a **rock** or a **boulder**, never minutes.
+_Avoid_: Estimate, duration, size, points
+
+**Started**:
+A task with any sign of work on it, such as a focus session or a ticked checklist step. Roji favours finishing started tasks over beginning new ones.
+_Avoid_: In progress, active, doing
