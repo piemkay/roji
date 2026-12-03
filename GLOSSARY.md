@@ -26,6 +26,14 @@ _Avoid_: Context, category, space, list
 A finishable outcome grouping the tasks that lead to it. It has at most one area, and its tasks share it.
 _Avoid_: Goal, folder, sub-project
 
+**Owner**:
+The one person a task belongs to, and the only one whose Today it can appear on. Every task has exactly one; handing a task over changes its owner.
+_Avoid_: Assignee, responsible, creator
+
+**Member**:
+A person an area or project is shared with. Members see the tasks in it, but sharing an area does not share its projects.
+_Avoid_: Collaborator, participant, guest
+
 **Checklist**:
 The steps inside a single task. Steps are not tasks of their own.
 _Avoid_: Subtasks, headings
@@ -105,5 +113,5 @@ _Avoid_: Time log, timesheet, logbook, done list, history, trail
 ### Outside Roji
 
 **Agent**:
-An outside program acting for the user through Roji, such as one that prepares a task or hands in tasks it found elsewhere. What an agent changes shows where it came from and can be undone.
+An outside program acting for one person through Roji, such as one that prepares a task or hands in tasks it found elsewhere. It sees and changes only what that person can. What an agent changes shows where it came from and can be undone.
 _Avoid_: Bot, integration, assistant
