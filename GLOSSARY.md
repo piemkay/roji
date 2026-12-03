@@ -54,6 +54,18 @@ _Avoid_: Sorting, categorising, triage
 A change Roji suggests that takes effect only when the user accepts it, such as a new area or project. A dismissed proposal does not return in the same form.
 _Avoid_: Suggestion, recommendation, prompt
 
+**Engine**:
+The part of Roji that decides one thing about a task, such as its filing or its effort, by rules or with a model. Each engine can be swapped on its own.
+_Avoid_: AI, model, algorithm, classifier
+
+**Origin**:
+Who set a value on a task: the user, an engine, or a named agent. Every value has one.
+_Avoid_: Source, author, provenance
+
+**Hand-set**:
+A value whose origin is the user, set or corrected by hand. It is final: no engine or agent changes it.
+_Avoid_: Manual, override, locked, pinned
+
 ### The day
 
 **Today**:
