@@ -1,0 +1,540 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. Answers the wayfinder ticket "Today screen prototype" (piemkay/roji#75).
+  Three structurally different Today screens, switchable with ?variant=A|B|C and the dark bar
+  at the bottom (or the left/right arrow keys). Everything lives in memory; Reset starts over.
+  Open the file in a browser. "Phone" in the bar shows the phone counterpart (swipe, tap, hold).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Today prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4efe7; --surface:#fffcf7; --ink:#2f2a25; --ink2:#564e46; --ink3:#6c635a; --ink4:#a69d93;
+  --line:#e7dfd3; --line2:#efe9df; --line3:#cfc5b8; --fill:#f2ece3; --fill2:#e8e0d4; --hover:#faf6ef;
+  --on:#fffdf9; --toast:#3b342e; --stone:#dcd3c6;
+  --primary:#33404d; --primarySoft:#e3e7ec;
+  --when:#036eae; --whenSoft:#e2f1fe;
+  --sage:#587563; --sageSoft:#e2ebe3;
+  --pop:0 1px 2px rgba(70,52,34,.06),0 18px 48px rgba(70,52,34,.14);
+  --ease:cubic-bezier(.22,.8,.24,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.45 Geist,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.045px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+#stage{min-height:100%;display:flex;justify-content:center;padding:40px 24px 120px}
+#app{width:100%;max-width:732px}
+.phoneframe #stage{align-items:flex-start;padding-top:28px}
+.phoneframe #app{max-width:390px;height:780px;overflow-y:auto;overflow-x:hidden;background:var(--paper);border-radius:36px;box-shadow:0 0 0 10px #d9d0c3,var(--pop);padding:22px 16px 90px;position:relative}
+.phonereal #stage{padding:16px 16px 120px}
+.wide #app{max-width:1080px}
+
+.dateline{font-size:20px;font-weight:600;letter-spacing:-.3px;margin:0 0 2px}
+.phone .dateline{font-size:17px}
+.sub{color:var(--ink4);font-size:13px;margin:0 0 22px}
+.capture{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;font:400 17px/2.4 Geist,system-ui,sans-serif;color:var(--ink);padding:0 2px;margin:0 0 20px;outline:none}
+.capture::placeholder{color:var(--ink4)}
+.capture:focus{border-color:var(--line3)}
+
+/* focus banner */
+.focus{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 18px;font-size:13px;color:var(--ink2)}
+.focus .dot{width:8px;height:8px;border-radius:50%;background:var(--sage);animation:breathe 3.2s ease-in-out infinite}
+.focus b{font-weight:500;color:var(--ink);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.focus .t{font-variant-numeric:tabular-nums;color:var(--ink3)}
+.focus button{color:var(--ink3);padding:2px 6px;border-radius:7px}.focus button:hover{background:var(--fill)}
+@keyframes breathe{50%{opacity:.35}}
+
+/* shared row */
+.row{position:relative;border-radius:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:opacity .6s var(--ease)}
+.row .inner{position:relative;display:flex;align-items:center;gap:12px;padding:10px 10px;border-radius:12px;background:var(--paper);z-index:1}
+.row:hover .inner{background:var(--hover)}
+.phone .row:hover .inner{background:var(--paper)}
+.check{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line3);display:grid;place-items:center;transition:background .25s var(--ease),border-color .25s}
+.check:hover{border-color:var(--ink4)}
+.check svg{opacity:0;transition:opacity .2s}
+.row.ticked .check{background:var(--sage);border-color:var(--sage)}.row.ticked .check svg{opacity:1}
+.title{flex:1;min-width:0;line-height:1.6}
+.title .started{display:inline-block;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--sage);border-right-color:transparent;transform:rotate(45deg);margin-right:8px;vertical-align:1px}
+.imp{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--primary);margin-left:8px;vertical-align:2px;opacity:.75}
+.meta{flex:none;font-size:13px;color:var(--ink4);display:flex;gap:8px;align-items:center;transition:opacity .2s}
+.when{color:var(--when);background:var(--whenSoft);border-radius:6px;padding:0 6px;font-size:12px;font-weight:500}
+.stones{display:inline-flex;align-items:center;gap:2px}
+.stones i{display:block;border-radius:50%;background:var(--stone)}
+.acts{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;gap:2px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2;background:var(--hover);padding-left:12px}
+.row:hover .acts{opacity:1;pointer-events:auto}
+.row:hover .meta{opacity:0}
+.phone .acts{display:none}.phone .row:hover .meta{opacity:1}
+.act{font-size:13px;font-weight:500;color:var(--ink3);padding:4px 9px;border-radius:7px;white-space:nowrap}
+.act:hover{background:var(--fill2);color:var(--ink)}
+.act.on{color:var(--primary)}
+
+.expand{padding:2px 10px 12px 42px;display:flex;flex-direction:column;gap:10px}
+.steps{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink2)}
+.steps label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.steps input{accent-color:var(--sage)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:500;color:var(--ink2);background:var(--fill);border-radius:999px;padding:5px 12px}
+.chip:hover{background:var(--fill2)}
+.chip.on{background:var(--primarySoft);color:var(--primary)}
+
+/* swipe backgrounds (phone) */
+.swipebg{position:absolute;inset:0;border-radius:12px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:13px;font-weight:500;opacity:0}
+.row.swiping .swipebg{opacity:1}
+.swipebg .l{color:var(--sage)}.swipebg .r{color:var(--ink3)}
+
+.row.dragging{z-index:50;pointer-events:none;transition:none}
+.row.dragging .inner{background:var(--surface);box-shadow:var(--pop)}
+.row.leaving{opacity:0;transition:opacity .45s var(--ease) .25s}
+.row.rising{animation:rise .9s var(--ease)}
+@keyframes rise{from{opacity:.3}to{opacity:1}}
+.faded{opacity:var(--f,.4)}
+.faded:hover{opacity:.85}
+
+.enough{color:var(--ink3);text-align:center;padding:36px 0 28px;font-size:15px}
+.donebox{margin-top:36px}
+.label{font-size:13px;font-weight:600;color:var(--ink4);margin:0 10px 6px}
+.donerow{display:flex;gap:12px;align-items:center;padding:5px 10px;color:var(--ink4);font-size:14px}
+.donerow .check{width:16px;height:16px;background:var(--stone);border-color:var(--stone)}
+.donerow .check svg{opacity:1}
+
+/* ---------- Variant B: Next up ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;margin:0 0 14px;box-shadow:0 1px 2px rgba(70,52,34,.05)}
+.card .eyebrow{font-size:12px;font-weight:500;color:var(--ink4);margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.card h2{font-size:22px;font-weight:600;letter-spacing:-.33px;line-height:1.3;margin:0 0 14px}
+.card .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font-size:15px;font-weight:500;border-radius:8px;padding:8px 16px;background:var(--fill)}
+.btn:hover{background:var(--fill2)}
+.btn.primary{background:var(--primary);color:var(--on)}.btn.primary:hover{background:#2a3540}
+.card .steps{margin:-4px 0 16px}
+.card.row:hover .meta{opacity:1}
+.card.row .inner{display:block;padding:0;background:transparent}
+.card.row:hover .inner{background:transparent}
+.prose{margin:28px 10px 0;color:var(--ink4);font-size:14px;line-height:1.9}
+.prose .lead{color:var(--ink4);font-weight:500;margin-right:6px}
+.prose button{color:var(--ink4);border-bottom:1px dotted transparent}
+.prose button:hover{color:var(--ink2);border-bottom-color:var(--line3)}
+.prose .sep{margin:0 8px;color:var(--line3)}
+
+/* ---------- Variant C: Shelves ---------- */
+.shelves{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;align-items:start}
+.shelf2{border-left:1px solid var(--line);padding-left:24px;min-height:200px}
+.shelf2 .row .inner{padding:7px 10px;font-size:14px}
+.shelf2 .title{color:var(--ink3)}
+.shelf2 h3,.shelf1 h3{font-size:13px;font-weight:600;color:var(--ink4);margin:4px 10px 10px}
+.shelf1 .row .inner{padding:14px 12px}
+.shelf1 .title{font-size:16px}
+.shelf1 [data-list]{min-height:80px}
+.phone .shelves{display:block}
+.phone .shelf2{border:0;padding:0;margin-top:20px}
+.sheet{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:24px 24px 16px 16px;padding:10px 8px 8px}
+.sheet .handle{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;padding:2px 0 8px;color:var(--ink4);font-size:13px;font-weight:500}
+.sheet .handle::before{content:"";width:36px;height:4px;border-radius:2px;background:var(--line3)}
+.sheet .row .inner{background:var(--surface)}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--toast);color:var(--on);border-radius:10px;padding:10px 14px 10px 16px;font-size:14px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:all .3s var(--ease);z-index:90}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{color:#d7cdbf;font-weight:500}
+
+/* ---------- prototype chrome (not part of the design) ---------- */
+#proto{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:100;background:#111;color:#eee;border-radius:999px;padding:6px 10px;display:flex;gap:6px;align-items:center;font:500 12px/1 ui-monospace,Consolas,monospace;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:calc(100vw - 16px);overflow-x:auto;white-space:nowrap}
+#proto button,#proto label{color:#eee;padding:6px 8px;border-radius:999px;display:inline-flex;gap:6px;align-items:center;font:inherit;cursor:pointer}
+#proto button:hover{background:#2a2a2a}
+#proto .sep{width:1px;height:18px;background:#444;flex:none}
+#proto .vname{min-width:150px;justify-content:center}
+#proto input[type=range]{width:90px;accent-color:#bbb}
+#proto .on{background:#333}
+.pop{position:fixed;bottom:64px;z-index:100;background:#111;color:#eee;border-radius:12px;padding:12px 14px;font:12px/1.5 ui-monospace,Consolas,monospace;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none}
+.pop.open{display:block}
+.pop label{display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer}
+#state{right:16px;left:auto;width:340px;max-height:60vh;overflow:auto;white-space:pre}
+#actcfg{left:50%;transform:translateX(-50%)}
+#tag{position:fixed;left:12px;top:10px;font:600 11px ui-monospace,monospace;color:#b5aa9c;letter-spacing:.04em;z-index:100}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="tag">PROTOTYPE · TODAY SCREEN · THROWAWAY</div>
+<div id="stage"><main id="app"></main></div>
+<div id="toast"><span id="toastmsg"></span><button id="toastundo">Undo</button></div>
+
+<div id="proto">
+  <button id="prev" title="Previous variant (←)">‹</button>
+  <button id="vname" class="vname"></button>
+  <button id="next" title="Next variant (→)">›</button>
+  <span class="sep"></span>
+  <button id="tPhone">Phone</button>
+  <span class="sep"></span>
+  <label title="Time of day: later means fewer tasks fit, so less of the faded part shows">Time <span id="clock"></span><input id="time" type="range" min="540" max="1380" step="30"></label>
+  <span class="sep"></span>
+  <label>Top <button id="nMinus">−</button><span id="nval"></span><button id="nPlus">+</button></label>
+  <span class="sep"></span>
+  <button id="tEffort">Effort</button>
+  <button id="tActs">Actions ▾</button>
+  <button id="tState">State ▾</button>
+  <button id="reset">Reset</button>
+</div>
+<div id="actcfg" class="pop"></div>
+<div id="state" class="pop"></div>
+
+<script>
+// ---------------------------------------------------------------- data
+const EFFORT_MIN = {pebble:15, rock:60, boulder:150};   // internal, never shown
+const SEED = [
+  {title:"Call Mum", effort:"pebble", fixed:"today"},
+  {title:"Finish the Q1 budget draft", effort:"boulder", area:"Work", deadline:"Fri", started:true, steps:[["Collect last year's numbers",true],["Fill in travel and events",false],["Send to Anna for a look",false]]},
+  {title:"Dentist", effort:"pebble", area:"Home", fixed:"today", time:"14:30"},
+  {title:"Reply to Jana about the offsite venue", effort:"pebble", area:"Work"},
+  {title:"Book the train to Leipzig", effort:"pebble", deadline:"Mon"},
+  {title:"Review Tom's pull request", effort:"rock", area:"Work"},
+  {title:"Fix the back light on the bike", effort:"rock", area:"Home"},
+  {title:"Write the onboarding notes", effort:"rock", area:"Work"},
+  {title:"Order printer ink", effort:"pebble"},
+  {title:"Sort the tax receipts", effort:"boulder", area:"Home", deadline:"31 Jan"},
+  {title:"Plan Lisa's birthday", effort:"rock"},
+  {title:"Read the sync paper", effort:"rock", area:"Work"},
+  {title:"Water the balcony plants", effort:"pebble", area:"Home"},
+  {title:"Update the CV", effort:"boulder"},
+];
+const ACTIONS = {
+  start:{label:"Start"}, notToday:{label:"Not today"}, important:{label:"Important"},
+  breakdown:{label:"Break down"}, move:{label:"Move…"}, drop:{label:"Drop"},
+};
+const VARIANTS = {A:"Fade", B:"Next up", C:"Shelves"};
+
+let S;
+function fresh(){
+  return {
+    tasks: SEED.map((t,i)=>({id:i+1, important:false, started:false, notTodayCount:0, steps:[], ...t,
+      steps:(t.steps||[]).map(([text,done])=>({text,done})), done:false, aside:false, dropped:false})),
+    topN:5, topOverride:null, minutes:600, focus:null, expanded:null, sheetOpen:false,
+    inline:new Set(["start","notToday"]), showEffort:false, nextId:100, prevFaded:new Set(),
+  };
+}
+S = fresh();
+const qs = new URLSearchParams(location.search);
+let variant = VARIANTS[qs.get("variant")] ? qs.get("variant") : "A";
+let phone = qs.get("phone")==="1";
+const realPhone = matchMedia("(max-width:600px)").matches;
+if (realPhone) phone = true;
+
+// ---------------------------------------------------------------- model
+function model(){
+  const active = S.tasks.filter(t=>!t.done && !t.aside && !t.dropped);
+  const must = active.filter(t=>t.fixed==="today").length;
+  const topSize = S.topOverride ?? Math.max(S.topN, must);
+  const top = active.slice(0, topSize);
+  // the faded rest is released by how much of the waking day is left (09:00–23:00)
+  const budget = Math.max(0, (1380 - S.minutes) * 0.5);
+  let used = top.reduce((a,t)=>a+EFFORT_MIN[t.effort],0);
+  const faded = [];
+  for (const t of active.slice(topSize)) { used += EFFORT_MIN[t.effort]; if (used > budget) break; faded.push(t); }
+  const done = S.tasks.filter(t=>t.done).sort((a,b)=>a.doneAt-b.doneAt);
+  return {active, top, faded, done, topSize, budget};
+}
+const byId = id => S.tasks.find(t=>t.id===+id);
+
+// ---------------------------------------------------------------- bits
+const esc = s => String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CHECK = `<svg width="11" height="11" viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fffdf9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function stones(e){ const s={pebble:[5],rock:[5,7],boulder:[5,7,9]}[e]; return `<span class="stones" title="${e}">${s.map(d=>`<i style="width:${d}px;height:${d}px"></i>`).join("")}</span>`; }
+function meta(t, opts={}){
+  const bits=[];
+  if (t.time) bits.push(`<span class="when">${esc(t.time)}</span>`);
+  else if (t.fixed==="today" && opts.showFixed) bits.push(`<span class="when">today</span>`);
+  if (t.deadline) bits.push(`<span class="when">by ${esc(t.deadline)}</span>`);
+  if (t.area && !opts.noArea) bits.push(`<span>${esc(t.area)}</span>`);
+  if (S.showEffort) bits.push(stones(t.effort));
+  return bits.join("");
+}
+function titleHtml(t){
+  return `${t.started?'<span class="started" title="started"></span>':''}${esc(t.title)}${t.important?'<span class="imp" title="important"></span>':''}`;
+}
+function actBtn(k,t){
+  const lab = k==="start" && S.focus?.id===t.id ? "In focus" : k==="important" && t.important ? "Important ✓" : ACTIONS[k].label;
+  return `<button class="act ${k==='important'&&t.important?'on':''}" data-act="${k}" data-id="${t.id}">${lab}</button>`;
+}
+function hoverActs(t){
+  const ks=[...S.inline].filter(k=>ACTIONS[k]);
+  return `<div class="acts">${ks.map(k=>actBtn(k,t)).join("")}<button class="act" data-act="more" data-id="${t.id}" title="More">⋯</button></div>`;
+}
+function expandHtml(t){
+  if (S.expanded!==t.id) return "";
+  const steps = t.steps.length ? `<div class="steps">${t.steps.map((s,i)=>`<label><input type="checkbox" data-step="${i}" data-id="${t.id}" ${s.done?"checked":""}>${esc(s.text)}</label>`).join("")}</div>` : "";
+  const chips = Object.keys(ACTIONS).map(k=>`<button class="chip ${k==='important'&&t.important?'on':''}" data-act="${k}" data-id="${t.id}">${k==='important'&&t.important?'Important ✓':ACTIONS[k].label}</button>`).join("");
+  return `<div class="expand">${steps}<div class="chips">${chips}</div></div>`;
+}
+function row(t, {cls="", style="", metaOpts={}}={}){
+  return `<div class="row ${cls}" data-row data-id="${t.id}" style="${style}">
+    <div class="swipebg"><span class="l">Done</span><span class="r">Not today</span></div>
+    <div class="inner">
+      <button class="check" data-act="done" data-id="${t.id}" aria-label="Done">${CHECK}</button>
+      <div class="title">${titleHtml(t)}</div>
+      <div class="meta">${meta(t,metaOpts)}</div>
+      ${hoverActs(t)}
+    </div>
+    ${expandHtml(t)}
+  </div>`;
+}
+function header(){
+  const d = new Date(); const day = d.toLocaleDateString("en-GB",{weekday:"long", day:"numeric", month:"long"});
+  return `<h1 class="dateline">${day}</h1><p class="sub">Today</p>
+  <input class="capture" id="capture" placeholder="Capture a thought" autocomplete="off">
+  ${focusBanner()}`;
+}
+function focusBanner(){
+  if (!S.focus || variant==="B") return "";
+  const t = byId(S.focus.id);
+  return `<div class="focus"><span class="dot"></span><b>${esc(t.title)}</b><span class="t" id="ftime">${fmtElapsed()}</span>
+    <button data-act="pause" data-id="${t.id}">Pause</button><button data-act="done" data-id="${t.id}">Done</button></div>`;
+}
+function fmtElapsed(){ if(!S.focus) return ""; const s=Math.floor((Date.now()-S.focus.at)/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; }
+function doneBox(m){
+  if (!m.done.length) return "";
+  return `<div class="donebox"><div class="label">Done today</div>${m.done.map(t=>`<div class="donerow"><span class="check">${CHECK}</span>${esc(t.title)}</div>`).join("")}</div>`;
+}
+const enough = `<div class="enough">That's enough for today.</div>`;
+
+// ---------------------------------------------------------------- variant A: Fade
+// One list. The top part is clear; below it the same list just fades, row by row. No labels, no divider.
+function viewA(m){
+  const fadedRows = m.faded.map((t,i)=>row(t,{cls:"faded", style:`--f:${Math.max(.22,.5-i*.05)}`})).join("");
+  return `${header()}
+    <div data-list>${m.top.map(t=>row(t)).join("")}<div style="height:18px" data-spacer></div>${fadedRows}</div>
+    ${m.top.length?"":enough}${doneBox(m)}`;
+}
+
+// ---------------------------------------------------------------- variant B: Next up
+// The first task is a card with a Start button. The rest of the top part are rows.
+// The faded rest is not a list at all: one quiet line of titles you can pull up.
+function viewB(m){
+  if (!m.top.length) return `${header()}${enough}${doneBox(m)}`;
+  const [first, ...others] = m.top;
+  const running = S.focus?.id===first.id;
+  const steps = first.steps.length ? `<div class="steps">${first.steps.map((s,i)=>`<label><input type="checkbox" data-step="${i}" data-id="${first.id}" ${s.done?"checked":""}>${esc(s.text)}</label>`).join("")}</div>`:"";
+  const card = `<div class="card row" data-row data-id="${first.id}"><div class="inner">
+      <div class="eyebrow">${running?`<span class="focus" style="all:unset;display:flex;gap:6px;align-items:center"><span class="dot" style="width:7px;height:7px;border-radius:50%;background:var(--sage);animation:breathe 3.2s infinite"></span>In focus · <span id="ftime">${fmtElapsed()}</span></span>`:(first.started?"Pick up where you left off":"Next")}${meta(first,{showFixed:true})?`<span class="meta" style="opacity:1">${meta(first,{showFixed:true})}</span>`:""}</div>
+      <h2>${titleHtml(first)}</h2>${steps}
+      <div class="bar">
+        ${running?`<button class="btn" data-act="pause" data-id="${first.id}">Pause</button>`:`<button class="btn primary" data-act="start" data-id="${first.id}">Start</button>`}
+        <button class="btn" data-act="done" data-id="${first.id}">Done</button>
+        <button class="act" data-act="notToday" data-id="${first.id}">Not today</button>
+        <button class="act" data-act="more" data-id="${first.id}">⋯</button>
+      </div>
+      ${S.expanded===first.id?`<div style="margin-top:12px" class="chips">${Object.keys(ACTIONS).filter(k=>!["start","notToday"].includes(k)).map(k=>`<button class="chip ${k==='important'&&first.important?'on':''}" data-act="${k}" data-id="${first.id}">${k==='important'&&first.important?'Important ✓':ACTIONS[k].label}</button>`).join("")}</div>`:""}
+    </div></div>`;
+  const prose = m.faded.length ? `<div class="prose"><span class="lead">Later, if there's room:</span>${m.faded.map(t=>`<button data-act="pullup" data-id="${t.id}" title="Pull up">${esc(t.title)}</button>`).join('<span class="sep">·</span>')}</div>` : "";
+  return `${header()}<div data-list>${card}${others.map(t=>row(t)).join("")}</div>${prose}${doneBox(m)}`;
+}
+
+// ---------------------------------------------------------------- variant C: Shelves
+// Two shelves: Today on the left, "If there's time" on the right, smaller and grey.
+// Drag between shelves to pull a task up or set it lower. On the phone the second shelf is a sheet.
+function viewC(m){
+  const right = m.faded.map(t=>row(t,{metaOpts:{noArea:true}})).join("");
+  const shelf2 = phone
+    ? `<div class="sheet"><button class="handle" data-act="sheet">If there's time</button>${S.sheetOpen?`<div data-list>${right}</div>`:""}</div>`
+    : `<section class="shelf2"><h3>If there's time</h3><div data-list style="min-height:120px">${right}</div></section>`;
+  return `${header()}<div class="shelves">
+    <section class="shelf1"><div data-list data-top>${m.top.map(t=>row(t,{metaOpts:{showFixed:true}})).join("")}</div>${m.top.length?"":enough}</section>
+    ${m.faded.length||!phone?shelf2:""}</div>${doneBox(m)}`;
+}
+
+const VIEWS = {A:viewA, B:viewB, C:viewC};
+
+// ---------------------------------------------------------------- render with FLIP
+const app = document.getElementById("app");
+function render(){
+  const before = new Map(); app.querySelectorAll("[data-row]").forEach(el=>before.set(el.dataset.id, el.getBoundingClientRect()));
+  const m = model();
+  const capVal = document.getElementById("capture")?.value || "";
+  const capFocus = document.activeElement?.id==="capture";
+  document.documentElement.className = [phone?"phone":"", phone&&!realPhone?"phoneframe":"", realPhone?"phonereal":"", variant==="C"&&!phone?"wide":""].join(" ");
+  app.innerHTML = VIEWS[variant](m);
+  const cap = document.getElementById("capture"); cap.value = capVal; if (capFocus) cap.focus();
+  const fadedNow = new Set(m.faded.map(t=>String(t.id)));
+  app.querySelectorAll("[data-row]").forEach(el=>{
+    const id = el.dataset.id;
+    if (S.prevFaded.has(id) && !fadedNow.has(id)) el.classList.add("rising");
+    const b = before.get(id); if (!b || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    const a = el.getBoundingClientRect(); const dx=b.left-a.left, dy=b.top-a.top;
+    if (Math.abs(dx)+Math.abs(dy) < 1) return;
+    el.style.transition="none"; el.style.transform=`translate(${dx}px,${dy}px)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.transition="transform .55s var(--ease), opacity .6s var(--ease)"; el.style.transform=""; }));
+  });
+  S.prevFaded = fadedNow;
+  renderChrome(m);
+}
+
+// ---------------------------------------------------------------- actions
+let undoSnap = null, toastTimer;
+function snapshot(){ return JSON.stringify({tasks:S.tasks, focus:S.focus, topOverride:S.topOverride}); }
+function toast(msg, snap){
+  undoSnap = snap; document.getElementById("toastmsg").textContent = msg;
+  const el = document.getElementById("toast"); el.classList.add("show");
+  document.getElementById("toastundo").style.display = snap ? "" : "none";
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove("show"), 5000);
+}
+document.getElementById("toastundo").onclick = ()=>{
+  if (!undoSnap) return; const o = JSON.parse(undoSnap); S.tasks=o.tasks; S.focus=o.focus; S.topOverride=o.topOverride;
+  document.getElementById("toast").classList.remove("show"); render();
+};
+function moveToFront(t){ S.tasks.splice(S.tasks.indexOf(t),1); S.tasks.unshift(t); }
+function moveToEndOfTop(t){
+  const m = model(); S.tasks.splice(S.tasks.indexOf(t),1);
+  const last = m.top[m.top.length-1]; const i = last ? S.tasks.indexOf(last)+1 : 0;
+  S.tasks.splice(i,0,t); if (S.topOverride!==null) S.topOverride++;
+}
+function finish(t){
+  const el = app.querySelector(`[data-row][data-id="${t.id}"]`);
+  const go = ()=>{ t.done=true; t.doneAt=Date.now(); if (S.focus?.id===t.id) S.focus=null; if (S.expanded===t.id) S.expanded=null; render(); };
+  if (el){ el.classList.add("ticked","leaving"); setTimeout(go, 650); } else go();
+}
+function act(k, t){
+  const snap = snapshot();
+  switch(k){
+    case "done": finish(t); return;
+    case "start": t.started=true; S.focus={id:t.id, at:Date.now()}; moveToFront(t); break;
+    case "pause": S.focus=null; break;
+    case "notToday": t.aside=true; t.notTodayCount++; if (S.focus?.id===t.id) S.focus=null; toast("Not today. It may come back tomorrow.", snap); break;
+    case "important": t.important=!t.important; break;
+    case "breakdown":
+      if (!t.steps.length){ t.steps=[{text:"First small step",done:false},{text:"The middle bit",done:false},{text:"Wrap it up",done:false}]; S.expanded=t.id; toast("Broken into steps.", snap); }
+      else { S.expanded=t.id; } break;
+    case "move": toast("Move to an area or project (not prototyped)."); break;
+    case "drop": t.dropped=true; toast("Dropped. You can bring it back any time.", snap); break;
+    case "more": S.expanded = S.expanded===t.id ? null : t.id; break;
+    case "pullup": moveToEndOfTop(t); break;
+  }
+  render();
+}
+app.addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  if (b.dataset.act==="sheet"){ S.sheetOpen=!S.sheetOpen; render(); return; }
+  e.stopPropagation(); act(b.dataset.act, byId(b.dataset.id));
+});
+app.addEventListener("change", e=>{
+  if (e.target.dataset.step===undefined) return;
+  const t = byId(e.target.dataset.id); t.steps[+e.target.dataset.step].done = e.target.checked; t.started = true; render();
+});
+app.addEventListener("keydown", e=>{
+  if (e.target.id!=="capture" || e.key!=="Enter" || !e.target.value.trim()) return;
+  S.tasks.push({id:S.nextId++, title:e.target.value.trim(), effort:"pebble", important:false, started:false, notTodayCount:0, steps:[], done:false, aside:false, dropped:false});
+  e.target.value=""; toast("Saved. Roji files it in a moment."); render();
+});
+
+// ---------------------------------------------------------------- pointer: drag to reorder, swipe, tap
+let G = null;
+app.addEventListener("pointerdown", e=>{
+  const el = e.target.closest("[data-row]"); if (!el || e.button>0) return;
+  if (e.target.closest("button,input,label,.expand")) return;
+  G = {el, id:el.dataset.id, x0:e.clientX, y0:e.clientY, mode:null, touch:e.pointerType!=="mouse", t0:Date.now()};
+  if (phone || G.touch) G.hold = setTimeout(()=>{ if (G && !G.mode) startDrag(e.clientX, e.clientY); }, 380);
+});
+function startDrag(x,y){
+  if (variant==="B" && G.el.classList.contains("card")) { G=null; return; }
+  G.mode="drag"; const r=G.el.getBoundingClientRect(); G.ox=x-r.left; G.oy=y-r.top; G.el.style.width=r.width+"px";
+  G.el.classList.add("dragging"); navigator.vibrate?.(10);
+}
+addEventListener("pointermove", e=>{
+  if (!G) return; const dx=e.clientX-G.x0, dy=e.clientY-G.y0;
+  if (!G.mode){
+    if (phone && Math.abs(dx)>10 && Math.abs(dx)>Math.abs(dy)*1.3){ clearTimeout(G.hold); G.mode="swipe"; G.el.classList.add("swiping"); }
+    else if (phone && Math.abs(dy)>10){ clearTimeout(G.hold); G=null; return; }
+    else if (!phone && Math.hypot(dx,dy)>6){ startDrag(e.clientX,e.clientY); }
+    else return;
+  }
+  if (G.mode==="swipe"){ G.dx=dx; G.el.querySelector(".inner").style.transform=`translateX(${dx}px)`; return; }
+  if (G.mode==="drag"){
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const target = under?.closest("[data-row]");
+    if (target && target!==G.el && target.parentElement.matches("[data-list]") && !(variant==="B" && target.classList.contains("card") )){
+      const r=target.getBoundingClientRect(); const before = e.clientY < r.top + r.height/2;
+      target.parentElement.insertBefore(G.el, before ? target : target.nextSibling);
+    } else if (!target){
+      const list = under?.closest("[data-list]");
+      if (list && list!==G.el.parentElement) list.appendChild(G.el);
+    }
+    G.el.style.transform="none"; const r=G.el.getBoundingClientRect();
+    G.el.style.transform=`translate(${e.clientX-G.ox-r.left}px,${e.clientY-G.oy-r.top}px)`;
+  }
+});
+addEventListener("touchmove", e=>{ if (G?.mode==="drag") e.preventDefault(); }, {passive:false});
+function endPointer(e){
+  if (!G) return; clearTimeout(G.hold); const g=G; G=null;
+  if (g.mode==="drag"){
+    const lists=[...app.querySelectorAll("[data-list]")];
+    const ids=lists.flatMap(l=>[...l.querySelectorAll(":scope > [data-row]")].map(r=>+r.dataset.id));
+    const placed=ids.map(byId); const rest=S.tasks.filter(t=>!ids.includes(t.id));
+    const activeOrder = [...placed, ...rest];
+    S.tasks = activeOrder;
+    const topList = app.querySelector("[data-list][data-top]");
+    if (topList){ const n = topList.querySelectorAll(":scope > [data-row]").length; if (n!==model().topSize) S.topOverride=n; }
+    g.el.classList.remove("dragging"); g.el.style.transform=""; g.el.style.width="";
+    render(); return;
+  }
+  if (g.mode==="swipe"){
+    const w=g.el.offsetWidth, dx=g.dx||0, inner=g.el.querySelector(".inner");
+    if (dx > w*.33){ inner.style.transition="transform .25s var(--ease)"; inner.style.transform=`translateX(${w}px)`; setTimeout(()=>act("done", byId(g.id)),200); }
+    else if (dx < -w*.33){ inner.style.transition="transform .25s var(--ease)"; inner.style.transform=`translateX(${-w}px)`; setTimeout(()=>act("notToday", byId(g.id)),220); }
+    else { inner.style.transition="transform .25s var(--ease)"; inner.style.transform=""; setTimeout(()=>g.el.classList.remove("swiping"),250); }
+    return;
+  }
+  if (e.type==="pointerup" && Date.now()-g.t0 < 380){ S.expanded = S.expanded===+g.id ? null : +g.id; render(); }
+}
+addEventListener("pointerup", endPointer);
+addEventListener("pointercancel", e=>{ if (G && G.mode!=="drag"){ clearTimeout(G.hold); G=null; } });
+
+// ---------------------------------------------------------------- prototype chrome
+const $ = id=>document.getElementById(id);
+function setVariant(v){ variant=v; S.expanded=null; const u=new URL(location); u.searchParams.set("variant",v); history.replaceState(null,"",u); render(); }
+function cycle(d){ const ks=Object.keys(VARIANTS); setVariant(ks[(ks.indexOf(variant)+d+ks.length)%ks.length]); }
+$("prev").onclick=()=>cycle(-1); $("next").onclick=()=>cycle(1); $("vname").onclick=()=>cycle(1);
+addEventListener("keydown", e=>{
+  if (e.target.closest("input,textarea,[contenteditable]")) return;
+  if (e.key==="ArrowLeft") cycle(-1); if (e.key==="ArrowRight") cycle(1);
+});
+$("tPhone").onclick=()=>{ if (realPhone) return; phone=!phone; const u=new URL(location); phone?u.searchParams.set("phone","1"):u.searchParams.delete("phone"); history.replaceState(null,"",u); render(); };
+$("time").oninput=e=>{ S.minutes=+e.target.value; render(); };
+$("nMinus").onclick=()=>{ S.topN=Math.max(1,S.topN-1); S.topOverride=null; render(); };
+$("nPlus").onclick=()=>{ S.topN=Math.min(12,S.topN+1); S.topOverride=null; render(); };
+$("tEffort").onclick=()=>{ S.showEffort=!S.showEffort; render(); };
+$("reset").onclick=()=>{ const keep={inline:S.inline, showEffort:S.showEffort}; S=fresh(); Object.assign(S,keep); render(); };
+$("tActs").onclick=()=>{ $("actcfg").classList.toggle("open"); $("state").classList.remove("open"); };
+$("tState").onclick=()=>{ $("state").classList.toggle("open"); $("actcfg").classList.remove("open"); };
+$("actcfg").onchange=e=>{ const k=e.target.dataset.k; e.target.checked?S.inline.add(k):S.inline.delete(k); render(); };
+function renderChrome(m){
+  $("vname").textContent = `${variant} · ${VARIANTS[variant]}`;
+  $("clock").textContent = `${String(Math.floor(S.minutes/60)).padStart(2,"0")}:${String(S.minutes%60).padStart(2,"0")}`;
+  $("time").value = S.minutes; $("nval").textContent = S.topN;
+  $("tPhone").classList.toggle("on", phone); $("tEffort").classList.toggle("on", S.showEffort);
+  $("actcfg").innerHTML = `<div style="color:#999;margin-bottom:6px">Inline on hover (desktop A/C rows).<br>Everything is also under ⋯ / tap.</div>` +
+    Object.entries(ACTIONS).map(([k,a])=>`<label><input type="checkbox" data-k="${k}" ${S.inline.has(k)?"checked":""}>${a.label}</label>`).join("");
+  const line = t=>`${String(t.id).padStart(3)} ${t.title.slice(0,30).padEnd(30)} ${t.effort[0]}${t.started?" started":""}${t.important?" imp":""}${t.fixed?" fixed":""}${t.notTodayCount?` notToday×${t.notTodayCount}`:""}`;
+  $("state").textContent =
+`variant ${variant}  phone ${phone}  time ${$("clock").textContent}
+topSize ${m.topSize} (topN ${S.topN}${S.topOverride!==null?`, override ${S.topOverride}`:""})
+budget  ${Math.round(m.budget)} min of hands-on time left
+focus   ${S.focus?byId(S.focus.id).title:"none"}
+
+TOP
+${m.top.map(line).join("\n")||"  –"}
+FADED (released)
+${m.faded.map(line).join("\n")||"  –"}
+HELD BACK (not shown, no room)
+${m.active.slice(m.topSize+m.faded.length).map(line).join("\n")||"  –"}
+SET ASIDE / DROPPED
+${S.tasks.filter(t=>t.aside||t.dropped).map(t=>line(t)+(t.dropped?" dropped":" aside")).join("\n")||"  –"}
+DONE
+${m.done.map(line).join("\n")||"  –"}`;
+}
+setInterval(()=>{ const el=$("ftime"); if (el) el.textContent=fmtElapsed(); }, 1000);
+render();
+</script>
+</body>
+</html>
