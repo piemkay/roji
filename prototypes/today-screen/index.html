@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   PROTOTYPE, throwaway. Answers the wayfinder ticket "Today screen prototype" (piemkay/roji#75).
-  Three structurally different Today screens, switchable with ?variant=A|B|C and the dark bar
+  Three structurally different Today screens, switchable with #A, #B, #C (or ?variant=) and the dark bar
   at the bottom (or the left/right arrow keys). Everything lives in memory; Reset starts over.
   Open the file in a browser. "Phone" in the bar shows the phone counterpart (swipe, tap, hold).
 -->
@@ -25,6 +25,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+:root{color-scheme:light}
 body{background:var(--paper);color:var(--ink);font:400 15px/1.45 Geist,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.045px;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 #stage{min-height:100%;display:flex;justify-content:center;padding:40px 24px 120px}
@@ -137,22 +138,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .sheet .row .inner{background:var(--surface)}
 
 /* toast */
-#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--toast);color:var(--on);border-radius:10px;padding:10px 14px 10px 16px;font-size:14px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:all .3s var(--ease);z-index:90}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom, 0px));transform:translate(-50%,20px);background:var(--toast);color:var(--on);border-radius:10px;padding:10px 14px 10px 16px;font-size:14px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:all .3s var(--ease);z-index:90}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{color:#d7cdbf;font-weight:500}
 
 /* ---------- prototype chrome (not part of the design) ---------- */
-#proto{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:100;background:#111;color:#eee;border-radius:999px;padding:6px 10px;display:flex;gap:6px;align-items:center;font:500 12px/1 ui-monospace,Consolas,monospace;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:calc(100vw - 16px);overflow-x:auto;white-space:nowrap}
+#proto{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:100;background:#111;color:#eee;border-radius:999px;padding:6px 10px;display:flex;gap:6px;align-items:center;font:500 12px/1 ui-monospace,Consolas,monospace;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:calc(100vw - 16px);overflow-x:auto;white-space:nowrap}
 #proto button,#proto label{color:#eee;padding:6px 8px;border-radius:999px;display:inline-flex;gap:6px;align-items:center;font:inherit;cursor:pointer}
 #proto button:hover{background:#2a2a2a}
 #proto .sep{width:1px;height:18px;background:#444;flex:none}
 #proto .vname{min-width:150px;justify-content:center}
 #proto input[type=range]{width:90px;accent-color:#bbb}
 #proto .on{background:#333}
-.pop{position:fixed;bottom:64px;z-index:100;background:#111;color:#eee;border-radius:12px;padding:12px 14px;font:12px/1.5 ui-monospace,Consolas,monospace;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none}
+.pop{position:fixed;bottom:calc(64px + env(safe-area-inset-bottom, 0px));z-index:100;background:#111;color:#eee;border-radius:12px;padding:12px 14px;font:12px/1.5 ui-monospace,Consolas,monospace;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none}
 .pop.open{display:block}
 .pop label{display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer}
-#state{right:16px;left:auto;width:340px;max-height:60vh;overflow:auto;white-space:pre}
+#state{right:16px;left:auto;width:min(340px, calc(100vw - 32px));max-height:60vh;overflow:auto;white-space:pre}
 #actcfg{left:50%;transform:translateX(-50%)}
 #tag{position:fixed;left:12px;top:10px;font:600 11px ui-monospace,monospace;color:#b5aa9c;letter-spacing:.04em;z-index:100}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -218,7 +219,8 @@ function fresh(){
 }
 S = fresh();
 const qs = new URLSearchParams(location.search);
-let variant = VARIANTS[qs.get("variant")] ? qs.get("variant") : "A";
+const hashV = location.hash.slice(1).toUpperCase();
+let variant = VARIANTS[hashV] ? hashV : VARIANTS[qs.get("variant")] ? qs.get("variant") : "A";
 let phone = qs.get("phone")==="1";
 const realPhone = matchMedia("(max-width:600px)").matches;
 if (realPhone) phone = true;
@@ -492,14 +494,14 @@ addEventListener("pointercancel", e=>{ if (G && G.mode!=="drag"){ clearTimeout(G
 
 // ---------------------------------------------------------------- prototype chrome
 const $ = id=>document.getElementById(id);
-function setVariant(v){ variant=v; S.expanded=null; const u=new URL(location); u.searchParams.set("variant",v); history.replaceState(null,"",u); render(); }
+function setVariant(v){ variant=v; S.expanded=null; try{ history.replaceState(null,"","#"+v); }catch(_){} render(); }
 function cycle(d){ const ks=Object.keys(VARIANTS); setVariant(ks[(ks.indexOf(variant)+d+ks.length)%ks.length]); }
 $("prev").onclick=()=>cycle(-1); $("next").onclick=()=>cycle(1); $("vname").onclick=()=>cycle(1);
 addEventListener("keydown", e=>{
   if (e.target.closest("input,textarea,[contenteditable]")) return;
   if (e.key==="ArrowLeft") cycle(-1); if (e.key==="ArrowRight") cycle(1);
 });
-$("tPhone").onclick=()=>{ if (realPhone) return; phone=!phone; const u=new URL(location); phone?u.searchParams.set("phone","1"):u.searchParams.delete("phone"); history.replaceState(null,"",u); render(); };
+$("tPhone").onclick=()=>{ if (realPhone) return; phone=!phone; render(); };
 $("time").oninput=e=>{ S.minutes=+e.target.value; render(); };
 $("nMinus").onclick=()=>{ S.topN=Math.max(1,S.topN-1); S.topOverride=null; render(); };
 $("nPlus").onclick=()=>{ S.topN=Math.min(12,S.topN+1); S.topOverride=null; render(); };
