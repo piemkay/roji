@@ -19,7 +19,7 @@ One thing to do. It may belong to an area and a project, or to neither.
 _Avoid_: To-do, item, action
 
 **Area**:
-An ongoing part of life that never finishes, such as Work or Home. A task has at most one; having none is normal.
+An ongoing part of life that never finishes, such as Work or Home. A task has at most one; having none is normal. Every area is either work or private.
 _Avoid_: Context, category, space, list
 
 **Project**:
@@ -79,6 +79,14 @@ _Avoid_: Manual, override, locked, pinned
 **Today**:
 The ordered list of what to work on today, which Roji builds each morning. It stands without approval, and the user changes it by reordering or setting tasks aside.
 _Avoid_: Daily plan, agenda, Now list
+
+**Work day**:
+A day of the week the user works, with work hours from a set start to a set end. During work hours Today favours work tasks, after them private ones.
+_Avoid_: Business day, weekday, shift
+
+**Day off**:
+A day of the week the user doesn't work. Work tasks stay out of its Today unless one is due or fixed on that day.
+_Avoid_: Weekend, holiday, free day
 
 **Effort**:
 Roji's rough guess at how much of the user's own hands-on time a task needs, leaving out anything an agent could prepare. It is a **pebble**, a **rock** or a **boulder**, never minutes.
