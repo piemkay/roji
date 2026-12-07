@@ -1,0 +1,15 @@
+[package]
+name = "device"
+version = "0.0.0"
+edition = "2021"
+[dependencies]
+domain.workspace = true
+sync.workspace = true
+capture.workspace = true
+today.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+typeshare.workspace = true
+anyhow.workspace = true
+[dev-dependencies]
+store-sqlite.workspace = true

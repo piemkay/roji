@@ -1,0 +1,19 @@
+[package]
+name = "server"
+version = "0.0.0"
+edition = "2021"
+[dependencies]
+domain.workspace = true
+sync.workspace = true
+device.workspace = true
+capture.workspace = true
+store-postgres.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["fs"] }
+rmcp = { version = "3.12", features = ["server", "macros", "transport-streamable-http-server"] }
+schemars = "1"
+tower = "0.5"

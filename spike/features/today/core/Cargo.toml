@@ -1,0 +1,8 @@
+[package]
+name = "today"
+version = "0.0.0"
+edition = "2021"
+[dependencies]
+domain.workspace = true
+serde.workspace = true
+typeshare.workspace = true

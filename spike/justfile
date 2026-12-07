@@ -1,0 +1,28 @@
+# PROTOTYPE spike for piemkay/roji#83
+set export
+CC_wasm32_unknown_unknown := `echo ~/.cache/roji/wasi-sdk-*/bin/clang`
+AR_wasm32_unknown_unknown := `echo ~/.cache/roji/wasi-sdk-*/bin/llvm-ar`
+
+# Build the wasm core into web/pkg
+wasm:
+    cargo build --release -p device-web --target wasm32-unknown-unknown
+    wasm-bindgen --target web --out-dir web/pkg target/wasm32-unknown-unknown/release/device_web.wasm
+    @ls -l web/pkg/device_web_bg.wasm | awk '{print "wasm bytes:", $5}'
+
+# Postgres in a throwaway container
+db:
+    docker start roji-spike-pg || docker run -d --name roji-spike-pg -e POSTGRES_PASSWORD=spike -p 127.0.0.1:55432:5432 postgres:17
+
+# Run the server on :8787 (serves web/)
+serve: wasm db
+    cargo run -p server
+
+# Test one feature
+test feature:
+    cargo test -q -p {{feature}}
+
+test-all:
+    cargo test -q --workspace --exclude device-web
+
+types:
+    typeshare . --lang=typescript --output-file=web/types.ts

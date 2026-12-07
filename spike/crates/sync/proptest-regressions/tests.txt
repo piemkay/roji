@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 54d16cd901522c5482a6441df4fec664d5b5aaf6b96348b5d2840323102ec210 # shrinks to acts = [Engine { task: 0, title: "x" }, Pull { d: 0 }, Edit { d: 0, task: 0, set: Title("a"), origin: Hand }, Pull { d: 1 }, Edit { d: 0, task: 1, set: Done(false), origin: Hand }, Edit { d: 1, task: 1, set: Done(true), origin: Hand }], skews = [0, 0, 0]

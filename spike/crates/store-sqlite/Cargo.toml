@@ -1,0 +1,13 @@
+[package]
+name = "store-sqlite"
+version = "0.0.0"
+edition = "2021"
+[dependencies]
+domain.workspace = true
+sync.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+rusqlite = { version = "0.43" }

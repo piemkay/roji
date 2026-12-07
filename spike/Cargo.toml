@@ -1,0 +1,26 @@
+# PROTOTYPE — throwaway spike for piemkay/roji#83. Never merged.
+[workspace]
+resolver = "2"
+members = [
+  "crates/domain", "crates/sync", "crates/store-sqlite", "crates/store-postgres",
+  "crates/device", "crates/device-web", "server",
+  "features/capture/core", "features/today/core",
+
+]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+typeshare = "1"
+anyhow = "1"
+domain = { path = "crates/domain" }
+sync = { path = "crates/sync" }
+store-sqlite = { path = "crates/store-sqlite" }
+store-postgres = { path = "crates/store-postgres" }
+device = { path = "crates/device" }
+capture = { path = "features/capture/core" }
+today = { path = "features/today/core" }
+
+[profile.release]
+opt-level = "s"
+lto = true
